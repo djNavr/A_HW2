@@ -8,8 +8,8 @@ Stejný agent je postavený ve dvou no-code platformách:
 
 | Platforma | Soubor |
 |---|---|
-| **n8n** | [`n8n/eshop_agent_workflow.json`](n8n/eshop_agent_workflow.json) |
-| **Langflow** | [`langflow/eshop_agent_flow.json`](langflow/eshop_agent_flow.json) |
+| **n8n** | [`n8n/n8n_eshop_agent_workflow.json`](n8n/n8n_eshop_agent_workflow.json) |
+| **Langflow** | [`langflow/langflow_eshop_agent_flow.json`](langflow/langflow_eshop_agent_flow.json) |
 
 ## Architektura
 
@@ -57,7 +57,7 @@ Pro LLM je potřeba API klíč od Anthropic (https://console.anthropic.com).
 
 ### n8n
 
-1. **Workflows → Import from File** → `n8n/eshop_agent_workflow.json`.
+1. **Workflows → Import from File** → `n8n/n8n_eshop_agent_workflow.json`.
 2. V uzlu **Anthropic Chat Model** vytvoř credential *Anthropic* s API klíčem.
 3. V uzlu **query_database** vytvoř credential *Postgres*:
    host `postgres`, database `shop`, user `agent_readonly`, password `agent_readonly`, port `5432`.
@@ -65,7 +65,7 @@ Pro LLM je potřeba API klíč od Anthropic (https://console.anthropic.com).
 
 ### Langflow
 
-1. Na úvodní stránce **Upload a flow** (nebo přetáhni soubor) → `langflow/eshop_agent_flow.json`.
+1. Na úvodní stránce **Upload a flow** (nebo přetáhni soubor) → `langflow/langflow_eshop_agent_flow.json`.
 2. V komponentě **Agent** klikni na **Language Model → Setup Provider**, zvol **Anthropic**,
    vlož API klíč a vyber model Claude (např. Claude Opus 5.5).
 3. Komponenta **SQL Database** (v režimu *Tool*) má připojení
