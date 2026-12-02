@@ -1,0 +1,41 @@
+# Spustí PostgreSQL s ukázkovými daty + n8n + Langflow.
+#   docker compose up -d
+#   n8n:      http://localhost:5678
+#   Langflow: http://localhost:7860
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+    ports:
+      - "5433:5432"   # na hostiteli 5433, aby nekolidoval s jiným Postgresem
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 5s
+      retries: 10
+
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      GENERIC_TIMEZONE: Europe/Prague
+    volumes:
+      - ./n8n:/workflows:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  langflow:
+    image: langflowai/langflow:latest
+    ports:
+      - "7860:7860"
+    environment:
+      LANGFLOW_AUTO_LOGIN: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy

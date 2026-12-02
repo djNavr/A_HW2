@@ -1,0 +1,186 @@
+{
+  "name": "HW2 – E-shop AI agent (PostgreSQL + nástroje)",
+  "nodes": [
+    {
+      "parameters": {
+        "public": false,
+        "options": {}
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000001",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b1a1c001-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Jsi asistent malého e-shopu. Odpovídáš česky, stručně a věcně.\n\nMáš přístup k databázi PostgreSQL přes nástroj `query_database` (pouze čtení). Na jakoukoli otázku o zákaznících, produktech, objednávkách, skladu nebo tržbách VŽDY nejdřív zjisti data z databáze – nikdy si čísla nevymýšlej.\n\nSchéma databáze:\n- customers(id, name, email, city, created_at)\n- products(id, name, category, price NUMERIC – cena v Kč, stock INTEGER – kusů skladem)\n- orders(id, customer_id → customers.id, product_id → products.id, quantity, order_date, status ∈ {'nová','odeslaná','doručená','zrušená'})\n\nPravidla:\n1. Piš pouze dotazy SELECT. Nikdy nepoužívej INSERT, UPDATE, DELETE, DROP ani jiné příkazy měnící data.\n2. Při hledání podle textu používej ILIKE, např. name ILIKE '%novák%'.\n3. Tržba objednávky = orders.quantity * products.price. Zrušené objednávky do tržeb nepočítej.\n4. Pro další výpočty (DPH, průměry, procenta, přepočty) použij nástroj `calculator`.\n5. Aktuální datum a čas zjistíš nástrojem `current_datetime`.\n6. Pokud databáze nic nevrátí, řekni to na rovinu.",
+          "maxIterations": 10
+        }
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000002",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-opus-5-5",
+          "cachedResultName": "Claude Opus 5.5"
+        },
+        "options": {
+          "maxTokensToSample": 4096
+        }
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000003",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000004",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Spustí SQL dotaz SELECT nad databází e-shopu (PostgreSQL) a vrátí nalezené řádky. Vstupem je kompletní SQL dotaz.",
+        "operation": "executeQuery",
+        "query": "={{ $fromAI('sql_query', 'Kompletní SQL dotaz SELECT pro PostgreSQL nad tabulkami customers, products, orders', 'string') }}",
+        "options": {}
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000005",
+      "name": "query_database",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        400,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1a1c001-0000-4000-8000-000000000006",
+      "name": "calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        560,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "name": "current_datetime",
+        "description": "Vrátí aktuální datum a čas (časová zóna Europe/Prague). Použij, když potřebuješ znát dnešní datum, např. pro dotazy typu 'za poslední měsíc'.",
+        "language": "javaScript",
+        "jsCode": "const now = new Date();\nreturn now.toLocaleString('cs-CZ', { timeZone: 'Europe/Prague' }) + ' (ISO: ' + now.toISOString().slice(0, 10) + ')';"
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000007",
+      "name": "current_datetime",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "query_database": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "current_datetime": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
